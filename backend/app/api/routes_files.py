@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, UploadFile
 
-from app.api.deps import get_container
+from app.api.deps import get_container, rate_limit
 from app.container import Container
 from app.errors import UnsupportedTypeError
 from app.processing.base import run_ingest
@@ -14,7 +14,7 @@ from app.validation.validators import read_capped
 router = APIRouter(tags=["files"])
 
 
-@router.post("/files", status_code=201, response_model=FileRecord)
+@router.post("/files", status_code=201, response_model=FileRecord, dependencies=[Depends(rate_limit)])
 def upload_file(file: UploadFile = File(...), container: Container = Depends(get_container)) -> FileRecord:
     filename = sanitize_filename(file.filename or "")
     modality = modality_from_filename(filename)

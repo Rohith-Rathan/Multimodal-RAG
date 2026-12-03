@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 EMBEDDING_MODEL = "gemini-embedding-2"
 EMBEDDING_DIMENSIONS = 768
-S3_PREFIX_ROOT = "rag-demo/"
 
 
 class ConfigError(RuntimeError):
@@ -50,15 +49,6 @@ class Settings(BaseSettings):
     similarity_threshold_video: float = Field(default=0.79, ge=0.0, le=1.0)
     cross_modal_enabled: bool = True
     file_ttl_days: int = Field(default=7, ge=1)
-
-    @field_validator("s3_key_prefix")
-    @classmethod
-    def _check_prefix(cls, value: str) -> str:
-        if not value.startswith(S3_PREFIX_ROOT) or not value.endswith("/") or ".." in value:
-            raise ValueError(f"must start with '{S3_PREFIX_ROOT}', end with '/', and not contain '..'")
-        if value == S3_PREFIX_ROOT or "<your-name>" in value:
-            raise ValueError("must include your own name segment, e.g. 'rag-demo/jane/'")
-        return value
 
     @property
     def cors_origins(self) -> list[str]:

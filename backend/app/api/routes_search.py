@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
-from app.api.deps import get_container
+from app.api.deps import get_container, rate_limit
 from app.container import Container
 from app.errors import EmptyQueryError, InvalidRequestError, QueryTooLongError
 from app.limits import LIMITS
@@ -39,7 +39,7 @@ def search_service(container: Container) -> VectorSearchService:
     return VectorSearchService(container.chunks, container.files, container.settings, container.clock)
 
 
-@router.post("/search", response_model=SearchResponse)
+@router.post("/search", response_model=SearchResponse, dependencies=[Depends(rate_limit)])
 def search(body: SearchRequest, container: Container = Depends(get_container)) -> SearchResponse:
     query = validate_query(body.query)
     top_k = validate_top_k(body.top_k)
@@ -64,7 +64,7 @@ def file_query_hits(
     return hits, restrict is not None
 
 
-@router.post("/search/file", response_model=SearchResponse)
+@router.post("/search/file", response_model=SearchResponse, dependencies=[Depends(rate_limit)])
 def search_file(
     file: UploadFile = File(...),
     top_k: int | None = Form(None),

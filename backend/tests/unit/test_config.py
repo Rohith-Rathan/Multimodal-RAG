@@ -33,13 +33,10 @@ def test_secrets_masked_in_repr(settings: Settings) -> None:
         assert secret not in text
 
 
-@pytest.mark.parametrize(
-    "prefix", ["other/tester/", "rag-demo/tester", "rag-demo/", "rag-demo/../x/", "rag-demo/<your-name>/"]
-)
-def test_invalid_prefix_rejected(prefix: str) -> None:
-    with pytest.raises(ConfigError) as err:
-        make_settings(s3_key_prefix=prefix)
-    assert "S3_KEY_PREFIX" in str(err.value)
+def test_s3_details_are_used_as_given() -> None:
+    """The bucket owner's prefix is taken as is; the app adds no rules of its own on top."""
+    for prefix in ("team-x/uploads/", "rag-demo/anything/", "plain/"):
+        assert make_settings(s3_key_prefix=prefix).s3_key_prefix == prefix
 
 
 def test_threshold_range_validated() -> None:

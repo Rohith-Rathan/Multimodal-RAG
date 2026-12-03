@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
+import traceback
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request, Response
@@ -11,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import routes_chat, routes_files, routes_health, routes_search
+from app.api.deps import RateLimiter
 from app.config import Settings
 from app.container import Container
 from app.errors import envelope, install_error_handlers
@@ -36,12 +38,21 @@ class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.msg = self.redact(record.getMessage())
         record.args = None
+        if record.exc_info and record.exc_info[0] is not None:
+            # Tracebacks (including chained "from" causes) can quote driver or SDK messages that hold
+            # secrets such as a database URI, so they are redacted too.
+            text = "".join(traceback.format_exception(*record.exc_info)).rstrip()
+            record.exc_text = self.redact(text)
+            record.exc_info = None
         return True
 
 
 def install_log_redaction(settings: Settings) -> None:
     flt = RedactingFilter(settings.secret_values())
     root = logging.getLogger()
+    if not root.handlers:
+        # Without a root handler Python falls back to an unfiltered stderr handler.
+        logging.basicConfig(level=logging.INFO)
     for handler in root.handlers:
         handler.addFilter(flt)
     root.addFilter(flt)
@@ -59,6 +70,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     install_log_redaction(settings)
     app = FastAPI(title="Multimodal RAG API", version="1.0.0")
     app.state.settings = settings
+    app.state.rate_limiter = RateLimiter(settings.rate_limit_per_minute)
     if container is not None:
         app.state.container = container
         app.state.db_ping = container.db_ping

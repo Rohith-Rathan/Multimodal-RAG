@@ -1,3 +1,14 @@
+import ChatPanel from "./components/chat/ChatPanel";
+import AppShell from "./components/layout/AppShell";
+import Sidebar from "./components/layout/Sidebar";
+import { LibraryProvider } from "./state/LibraryContext";
+
 export default function App() {
-  return <h1>Multimodal RAG</h1>;
+  return (
+    <LibraryProvider>
+      <AppShell sidebar={<Sidebar />}>
+        <ChatPanel />
+      </AppShell>
+    </LibraryProvider>
+  );
 }

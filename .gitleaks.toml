@@ -1,0 +1,27 @@
+# Gitleaks configuration: default rules plus a narrow allowlist.
+title = "multimodal-rag gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Deliberately fake test strings, generated folders and the git-ignored local .env"
+# Fake credentials used only by tests and the e2e server (never valid anywhere).
+regexes = [
+  '''gem-secret-1234567890''',
+  '''ant-secret-1234567890''',
+  '''dbpass-secret''',
+  '''AKIATESTSECRET12345''',
+  '''aws-secret-key-1234567890''',
+  '''e2e-(gemini|anthropic|access|secret)-key''',
+  '''e2e-pass''',
+]
+# Generated or local-only directories (none of these are tracked by Git).
+paths = [
+  '''(^|/)\.venv/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)test-results/''',
+  '''backend/\.env$''',
+]
