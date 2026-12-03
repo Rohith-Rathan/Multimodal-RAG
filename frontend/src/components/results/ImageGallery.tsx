@@ -12,7 +12,10 @@ export default function ImageGallery({ results }: { results: SearchResult[] }) {
             <button type="button" className="thumb-button" aria-label={`Enlarge ${r.filename}`} onClick={() => setOpen(r)}>
               <img src={r.preview_url} alt={r.filename} loading="lazy" />
             </button>
-            <figcaption>{r.filename} · {Math.round(r.score * 100)}%</figcaption>
+            <figcaption>
+              <span className="fname">{r.filename}</span>
+              <span className="score" title="Similarity to your search">{Math.round(r.score * 100)}%</span>
+            </figcaption>
           </figure>
         ))}
       </div>

@@ -6,12 +6,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv
 
-# Dependencies first so they are cached until pyproject.toml changes.
+# Pinned dependencies first so this layer is cached until requirements.txt changes.
 # PyAV, Pillow and pypdf ship wheels, so no system packages are needed.
-COPY pyproject.toml ./
-COPY app ./app
-RUN pip install .
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
 
+COPY app ./app
 COPY scripts ./scripts
 
 # Never copy .env: configuration comes from the host's environment variables.

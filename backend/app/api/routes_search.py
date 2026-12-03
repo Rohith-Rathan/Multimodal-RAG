@@ -46,7 +46,7 @@ def search(body: SearchRequest, container: Container = Depends(get_container)) -
     if body.modality is not None and body.modality not in LIMITS:
         raise InvalidRequestError("Unknown modality filter.")
     vector = container.embedding.embed_text_query(query)
-    hits = search_service(container).search(vector, top_k, body.modality)
+    hits = search_service(container).search(vector, top_k, body.modality, relative=True)
     return SearchResponse(
         results=[SearchResult.from_hit(h) for h in hits], notice=None if hits else NO_RESULTS_NOTICE
     )

@@ -13,7 +13,8 @@ test("answer with sources first, then text and grouped media", () => {
       })}
     />,
   );
-  expect(screen.getByLabelText("Answer")).toHaveTextContent("Sources: cats.txt");
+  expect(screen.getByLabelText("Sources")).toHaveTextContent("Sources1cats.txt");
+  expect(screen.getByLabelText("Source 1: cats.txt")).toHaveTextContent("1");
   expect(screen.getByLabelText("Text results")).toBeInTheDocument();
   expect(screen.getByLabelText("Image results")).toBeInTheDocument();
   expect(container.querySelector("audio")).not.toBeNull();

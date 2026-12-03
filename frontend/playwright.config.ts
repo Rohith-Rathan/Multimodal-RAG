@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:5174", channel: channel || undefined, trace: "retain-on-failure" },
+  use: { baseURL: "http://localhost:5180", channel: channel || undefined, trace: "retain-on-failure" },
   globalSetup: "./tests/e2e/global-setup.ts",
   webServer: [
     {
@@ -23,8 +23,8 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: "npx vite --port 5174 --strictPort",
-      url: "http://localhost:5174",
+      command: "npx vite --port 5180 --strictPort",
+      url: "http://localhost:5180",
       env: { VITE_API_BASE_URL: "http://localhost:8010" },
       reuseExistingServer: false,
       timeout: 60_000,

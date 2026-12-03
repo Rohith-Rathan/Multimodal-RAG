@@ -13,6 +13,7 @@ from app.repositories.models import ChunkHit
 
 EXCERPT_CHARS = 500
 TEXT_MODALITIES = ("text", "pdf")
+MEDIA_MODALITIES = ("image", "audio", "video")
 
 
 @dataclass
@@ -53,11 +54,16 @@ class VectorSearchService:
         top_k: int | None = None,
         modality: str | None = None,
         modalities: tuple[str, ...] | None = None,
+        relative: bool = False,
     ) -> list[ChunkHit]:
         """Raw chunk hits that clear their own modality's threshold (T051).
 
         `modalities` restricts the search to those types (one filtered query each, so other types
         cannot use up the over-fetch); used when cross-modal matching is disabled.
+
+        With `relative=True` (text queries) a media hit must also be within `relative_margin_media` of
+        the best media hit of its own type, which removes near-misses such as a dog photo for "cats".
+        File queries leave it off: the best match there can be the same picture at about 1.0.
         """
         k = top_k or self._settings.top_k
         limit = k * self._settings.overfetch
@@ -66,7 +72,15 @@ class VectorSearchService:
         hits: list[ChunkHit] = []
         for m in modalities if modalities else (modality,):
             hits.extend(self._chunks.vector_search(query_vector, limit, num_candidates, now, m))
-        return [h for h in hits if h.score >= self._settings.threshold_for(h.modality)]
+        kept = [h for h in hits if h.score >= self._settings.threshold_for(h.modality)]
+        margin = self._settings.relative_margin_media
+        if relative and margin > 0:
+            top: dict[str, float] = {}
+            for h in kept:
+                if h.modality in MEDIA_MODALITIES:
+                    top[h.modality] = max(top.get(h.modality, 0.0), h.score)
+            kept = [h for h in kept if h.modality not in top or h.score >= top[h.modality] - margin]
+        return kept
 
     def search(
         self,
@@ -74,11 +88,12 @@ class VectorSearchService:
         top_k: int | None = None,
         modality: str | None = None,
         modalities: tuple[str, ...] | None = None,
+        relative: bool = False,
     ) -> list[SearchHit]:
         """One result per ready, unexpired file, best score first (T098)."""
         k = top_k or self._settings.top_k
         best: dict[str, ChunkHit] = {}
-        for h in self.thresholded_hits(query_vector, k, modality, modalities):
+        for h in self.thresholded_hits(query_vector, k, modality, modalities, relative):
             if h.file_id not in best or h.score > best[h.file_id].score:
                 best[h.file_id] = h
         if not best:

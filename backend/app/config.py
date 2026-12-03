@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     similarity_threshold_image: float = Field(default=0.76, ge=0.0, le=1.0)
     similarity_threshold_audio: float = Field(default=0.765, ge=0.0, le=1.0)
     similarity_threshold_video: float = Field(default=0.79, ge=0.0, le=1.0)
+    # Text queries: an image/audio/video hit must also score within this margin of the best hit of its
+    # own type. 0 turns the rule off. Scores of related and unrelated media overlap, so a fixed
+    # threshold alone cannot separate them.
+    relative_margin_media: float = Field(default=0.025, ge=0.0, le=0.2)
     cross_modal_enabled: bool = True
     file_ttl_days: int = Field(default=7, ge=1)
 

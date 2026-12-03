@@ -18,7 +18,7 @@ test("acceptance 4: 'Show me cats' returns the cat text, an answer and the cat i
   await ask(page, "Show me cats");
   const reply = page.locator(".bubble.assistant").last();
   await expect(reply.getByLabel("Answer")).toContainText("Cats are described");
-  await expect(reply.getByLabel("Answer")).toContainText("Sources: cat.txt");
+  await expect(reply.getByLabel("Answer")).toContainText("cat.txt");
   await expect(reply.getByLabel("Text results").getByText("cat.txt")).toBeVisible();
   await expect(reply.getByLabel("Image results").getByAltText("cat.png")).toBeVisible();
   await expect(reply.getByAltText("other.png")).toHaveCount(0);
@@ -52,10 +52,61 @@ test("an over-limit attachment is rejected with a message", async ({ page }) => 
 
 test("the mobile layout shows the library in a drawer", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  const toggle = page.getByRole("button", { name: /toggle library/i });
+  await page.reload();
+  const toggle = page.getByRole("button", { name: "Expand sidebar" });
   await expect(toggle).toBeVisible();
+  await expect(page.getByRole("button", { name: /toggle library/i })).toHaveCount(0);
   await toggle.click();
   await expect(page.getByLabel("Library", { exact: true })).toHaveClass(/open/);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow).toBe(false);
+});
+
+test("answers show numbered citations and source chips, and New chat clears the conversation", async ({ page }) => {
+  await ask(page, "Show me cats");
+  const reply = page.locator(".bubble.assistant").last();
+  await expect(reply.getByLabel("Sources")).toContainText("cat.txt", { timeout: 15_000 });
+  await expect(reply.locator(".cite").first()).toHaveText("1");
+  await expect(reply.getByRole("button", { name: "Copy to clipboard" })).toBeVisible();
+
+  await page.getByRole("button", { name: /new chat/i }).click();
+  await expect(page.getByRole("heading", { name: "What would you like to find?" })).toBeVisible();
+  await expect(page.locator(".bubble")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /new chat/i })).toBeDisabled();
+});
+
+test("the sidebar collapses on desktop", async ({ page }) => {
+  await expect(page.getByLabel("Library", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(page.getByLabel("Library", { exact: true })).toBeHidden();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await expect(page.getByLabel("Library", { exact: true })).toBeVisible();
+});
+
+test("messages sit on opposite sides and the theme switch works", async ({ page }) => {
+  await ask(page, "Show me cats");
+  const user = page.locator(".bubble.user").last();
+  const reply = page.locator(".bubble.assistant").last();
+  await expect(reply.getByLabel("Answer")).toBeVisible();
+  const chat = await page.locator(".chat").boundingBox();
+  const u = await user.boundingBox();
+  const a = await reply.boundingBox();
+  const box = await page.locator(".composer-row").boundingBox();
+  // Both sides line up with the input box: replies on its left edge, the user's bubble on its right edge.
+  expect(Math.abs(a!.x - box!.x)).toBeLessThan(2);
+  expect(Math.abs(u!.x + u!.width - (box!.x + box!.width))).toBeLessThan(2);
+  expect(chat!.width).toBeGreaterThan(box!.width);
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("resizing to a phone width collapses the sidebar until it is expanded", async ({ page }) => {
+  await expect(page.getByLabel("Library", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.getByLabel("Library", { exact: true })).not.toHaveClass(/open/);
+  await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await expect(page.getByLabel("Library", { exact: true })).toHaveClass(/open/);
 });

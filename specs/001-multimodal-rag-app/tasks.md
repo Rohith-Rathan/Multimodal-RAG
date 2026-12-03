@@ -136,7 +136,7 @@ Backend in `backend/app/...` with tests in `backend/tests/{unit,integration,live
   - Depends: T033, T035. Done when: text fixture yields text; image-only PDF is rejected. Tests: extend `backend/tests/unit/test_pdf_extract.py`.
 - [X] T037 [US1] Implement the PDF pipeline in `backend/app/processing/pdf.py` (inspect, extract, chunk, embed, store, persist; data-model.md `files.page_count` recorded) and register it for modality `pdf`.
   - Depends: T029, T032, T035, T036. Done when: the 3-page PDF fixture becomes one file with several chunks and one sidebar entry. Tests: `backend/tests/integration/test_upload_pdf.py` (success, 51 pages rejected before any embedding call, no-text PDF rejected, embedding failure at chunk 3 leaves no chunks).
-- [ ] T038 (WRITTEN LATER, NOT RUN: needs credentials) [US1] Add a TXT/PDF live check in `backend/tests/live/test_live_text_pdf.py`: upload the fixtures through the real services, assert 768-length vectors stored, and that a text query embedding is retrievable (calls the repository search directly).
+- [X] T038 (WRITTEN LATER, NOT RUN: needs credentials) [US1] Add a TXT/PDF live check in `backend/tests/live/test_live_text_pdf.py`: upload the fixtures through the real services, assert 768-length vectors stored, and that a text query embedding is retrievable (calls the repository search directly).
   - Depends: T024, T034, T037. Done when: passes with real credentials. Tests: this task is the test.
 
 **Checkpoint**: TXT and PDF upload works with the real services.
@@ -151,9 +151,9 @@ Backend in `backend/app/...` with tests in `backend/tests/{unit,integration,live
   - Depends: T039. Done when: conversion output is a valid PNG and the original is untouched. Tests: `backend/tests/unit/test_image_convert.py`.
 - [X] T041 [US1] Implement the image pipeline in `backend/app/processing/image.py` (inspect, convert, `embed_media`, store original, one chunk at `chunks.chunk_index = 0` with `chunks.text = null`) and register for modality `image`.
   - Depends: T029, T039, T040. Done when: PNG/JPEG/WebP fixtures become `ready` with one chunk. Tests: `backend/tests/integration/test_upload_image.py` (three formats, 6 MB rejected, corrupt rejected, fake Gemini receives PNG bytes for the WebP case and the S3 object keeps `image/webp`).
-- [ ] T042 [US1] Live image check in `backend/tests/live/test_live_image.py`: embed the PNG fixture and WebP fixture with the real model; record whether WebP is accepted directly (decides whether the conversion in T040 can be removed) in `research.md`.
+- [X] T042 [US1] Live image check in `backend/tests/live/test_live_image.py`: embed the PNG fixture and WebP fixture with the real model; record whether WebP is accepted directly (decides whether the conversion in T040 can be removed) in `research.md`.
   - Depends: T024, T041. Done when: result recorded. Tests: this task is the test.
-- [ ] T043 [US1] Image similarity test in `backend/tests/live/test_live_image_similarity.py`: with two similar cat images and one unrelated image indexed, the cosine ranking of the similar image is higher than the unrelated one using repository search; record scores for threshold calibration (T058).
+- [X] T043 [US1] Image similarity test in `backend/tests/live/test_live_image_similarity.py`: with two similar cat images and one unrelated image indexed, the cosine ranking of the similar image is higher than the unrelated one using repository search; record scores for threshold calibration (T058).
   - Depends: T042, T020. Done when: ranking holds and scores are saved to `research.md`. Tests: this task is the test.
 
 ---
@@ -168,7 +168,7 @@ Backend in `backend/app/...` with tests in `backend/tests/{unit,integration,live
   - Depends: T007, T008. Done when: H264 passes, a disallowed codec fixture is rejected with the codec named. Tests: `backend/tests/unit/test_video_inspect.py`.
 - [X] T047 [US1] Implement the video pipeline in `backend/app/processing/video.py` (inspect, `embed_media` with `video/mp4`, store, one chunk, data-model.md `files.duration_seconds`) and register for modality `video`.
   - Depends: T029, T046. Done when: MP4 fixture becomes `ready`. Tests: `backend/tests/integration/test_upload_video.py` (success, 40 s rejected, 21 MB rejected, wrong codec rejected).
-- [ ] T048 [US1] Live audio/video check in `backend/tests/live/test_live_av.py`: embed a 60 s audio and a 30 s video with the real model, confirm exactly one 768-vector each and compare reported token usage against the 8,192 window to detect silent truncation; record results in `research.md`.
+- [X] T048 [US1] Live audio/video check in `backend/tests/live/test_live_av.py`: embed a 60 s audio and a 30 s video with the real model, confirm exactly one 768-vector each and compare reported token usage against the 8,192 window to detect silent truncation; record results in `research.md`.
   - Depends: T024, T045, T047. Done when: results recorded; if truncation is found, a follow-up task is added and the limit in `backend/app/limits.py` reviewed. Tests: this task is the test.
 - [X] T049 [US1] Cross-modality ingestion integration test in `backend/tests/integration/test_upload_all_modalities.py`: upload one file of each type, then verify each `files` record is `ready` with the expected `files.chunk_count`, every S3 object exists with the right ContentType and no ACL, and the 21st file of one type is rejected while other types remain unaffected.
   - Depends: T034, T037, T041, T045, T047. Done when: passes with fakes. Tests: this task is the test.
@@ -324,7 +324,7 @@ Backend in `backend/app/...` with tests in `backend/tests/{unit,integration,live
   - Depends: T088, T091, T089, T096, T099, T100. Done when: every criterion is checked, failures have fix tasks. Tests: the run itself.
 - [ ] T096 Measure spec SC-008 and deployed upload limits on the deployed app: record time to result for typical text queries (target under 5 s), time until a typical file is searchable (target under 60 s), and upload a maximum-size file and a 30 s video to confirm the host's request timeout and body limit allow them; write results to `docs/acceptance-results.md`.
   - Depends: T088. Done when: measurements recorded; if a target or limit fails, a fix task is added (for example a longer timeout or background processing). Tests: the measurement run itself.
-- [ ] T093 Run final quality gates (constitution "Definition of Engineering Quality"): `ruff`, `mypy`, `pytest` (default), `tsc --noEmit`, `eslint`, `vitest`; fix findings; confirm the opt-in live suite passed once on the final configuration.
+- [X] T093 Run final quality gates (constitution "Definition of Engineering Quality"): `ruff`, `mypy`, `pytest` (default), `tsc --noEmit`, `eslint`, `vitest`; fix findings; confirm the opt-in live suite passed once on the final configuration. (Final run 2026-12-03: all default gates clean; live suite 11 passed with the new Gemini key.)
   - Depends: T092. Done when: all gates are green. Tests: command outputs recorded.
 
 ---

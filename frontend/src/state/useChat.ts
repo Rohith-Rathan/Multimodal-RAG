@@ -10,6 +10,8 @@ export interface ChatMessage {
   response?: ChatResponse;
   error?: string;
   pending?: boolean;
+  /** True when the answer just arrived, so the UI plays the typing effect once. */
+  fresh?: boolean;
   /** For assistant messages: the user message this answers (used by retry). */
   replyTo?: number;
 }
@@ -36,7 +38,7 @@ export function useChat() {
       const response = input.file
         ? await sendChatFile(input.file, input.text || null, ctl.signal)
         : await sendChat(input.text, ctl.signal);
-      patch({ pending: false, response, error: undefined });
+      patch({ pending: false, response, error: undefined, fresh: true });
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") {
         patch({ pending: false, error: "Cancelled." });
@@ -82,5 +84,14 @@ export function useChat() {
     [messages, run],
   );
 
-  return { messages, pending, send, retry };
+  const reset = useCallback(() => {
+    controller.current?.abort();
+    inputs.current.clear();
+    setMessages((ms) => {
+      ms.forEach((m) => m.attachment?.previewUrl && URL.revokeObjectURL(m.attachment.previewUrl));
+      return [];
+    });
+  }, []);
+
+  return { messages, pending, send, retry, reset };
 }

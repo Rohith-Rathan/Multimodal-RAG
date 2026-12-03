@@ -16,7 +16,7 @@ router = APIRouter(tags=["chat"])
 def chat(body: ChatRequest, container: Container = Depends(get_container)) -> ChatResponse:
     question = validate_query(body.message)
     vector = container.embedding.embed_text_query(question)
-    hits = search_service(container).search(vector)
+    hits = search_service(container).search(vector, relative=True)
     return ChatService(container.answer).respond(question, hits)
 
 

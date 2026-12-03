@@ -86,7 +86,7 @@ def build() -> Any:
         aws_access_key_id="e2e-access-key",
         aws_secret_access_key="e2e-secret-key",
         s3_key_prefix="rag-demo/e2e/",
-        cors_allowed_origins="http://localhost:5174",
+        cors_allowed_origins="http://localhost:5180",
         rate_limit_per_minute=10_000,
         _env_file=None,
     )

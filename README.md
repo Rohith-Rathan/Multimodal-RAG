@@ -71,6 +71,7 @@ Copy [`backend/.env.example`](backend/.env.example) to `backend/.env` and fill i
 | `RATE_LIMIT_PER_MINUTE` | | `30` | Per client, for upload, chat and search |
 | `TOP_K` | | `8` | Results returned |
 | `OVERFETCH` | | `3` | Chunks fetched per result before grouping |
+| `RELATIVE_MARGIN_MEDIA` | | `0.025` | Text queries only: an image, audio or video hit must score within this margin of the best hit of its own type (`0` turns it off) |
 | `SIMILARITY_THRESHOLD_TEXT` / `_IMAGE` / `_AUDIO` / `_VIDEO` | | `0.82` / `0.76` / `0.765` / `0.79` | Minimum score per type (see [Tuning](#tuning-relevance)) |
 | `CROSS_MODAL_ENABLED` | | `true` | `false` limits file-based search to the same type |
 | `FILE_TTL_DAYS` | | `7` | Database expiry |
@@ -94,7 +95,8 @@ The app's credentials can only upload. Public read and 7-day expiry must be conf
 # backend (from backend/)
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -r requirements.txt   # pinned runtime dependencies (what the Docker image uses)
+pip install -e ".[dev]"           # adds pytest, ruff, mypy (dependency list lives in pyproject.toml)
 uvicorn app.main:create_app --factory --reload --port 8000
 
 # frontend (from frontend/)
@@ -120,11 +122,11 @@ npm run e2e                        # Playwright, real FastAPI app with fake serv
 
 Live tests create real records and S3 objects, then delete the database records they created (S3 objects expire through the lifecycle rule). They call Gemini, so a free-tier quota can run out (`429 RESOURCE_EXHAUSTED`).
 
-The Playwright run starts its own servers on ports 5174 and 8010 and needs no accounts. Set `E2E_CHANNEL=chrome` to use Chrome; the bundled Chromium cannot decode H.264 video, which the browser duration check needs.
+The Playwright run starts its own servers on ports 5180 and 8010 and needs no accounts. Set `E2E_CHANNEL=chrome` to use Chrome; the bundled Chromium cannot decode H.264 video, which the browser duration check needs.
 
 ## Tuning relevance
 
-Gemini scores sit in a narrow band (unrelated content scores about 0.74 to 0.78, related content 0.80 to 0.88), so thresholds must be calibrated, not guessed. `backend/scripts/calibrate_thresholds.py --media-dir <folder>` embeds labelled files (names containing `cat`, `kitten`, `purr` or `meow` count as related, everything else as unrelated) and prints score distributions and a suggested threshold per type. Results and caveats are in [`research.md`](specs/001-multimodal-rag-app/research.md). The image threshold overlaps with unrelated pet photos, so a dog photo can still match "Show me cats".
+Gemini scores sit in a narrow band (unrelated content scores about 0.74 to 0.78, related content 0.80 to 0.88), so thresholds must be calibrated, not guessed. `backend/scripts/calibrate_thresholds.py --media-dir <folder>` embeds labelled files (names containing `cat`, `kitten`, `purr` or `meow` count as related, everything else as unrelated) and prints score distributions and a suggested threshold per type. Results and caveats are in [`research.md`](specs/001-multimodal-rag-app/research.md). Image scores for cats and dogs overlap, so a fixed threshold cannot separate them. For text queries `RELATIVE_MARGIN_MEDIA` also drops media that scores well below the best match of its type: on the sample library "Show me cats" now returns `cat02.jpg` and `cat01.jpg` but not the dog photo or `Cat_picture02.jpg`. File queries are not affected, because the best match there can be the very same picture.
 
 ## Deployment
 

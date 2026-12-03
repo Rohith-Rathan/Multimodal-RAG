@@ -138,3 +138,32 @@ def test_modalities_restriction_changes_results(settings: Settings) -> None:
     w.add("t", "text", [Q], text="x")
     w.add("p", "pdf", [Q], text="y")
     assert {r.file_id for r in w.svc.search(Q, modalities=("text", "pdf"))} == {"t", "p"}
+
+
+# ---- relative margin (text queries): near-misses of the same media type are dropped --------------------
+def _media_world(settings: Settings, **update: object) -> World:
+    w = World(settings.model_copy(update=update))
+    w.add("best", "image", [blend(0.7, "a")])  # score ~0.85
+    w.add("close", "image", [blend(0.66, "b")])  # ~0.83: within the margin
+    w.add("near_miss", "image", [blend(0.56, "c")])  # ~0.78: above the 0.76 threshold, far below the best
+    return w
+
+
+def test_relative_margin_drops_near_misses_when_asked(settings: Settings) -> None:
+    w = _media_world(settings, relative_margin_media=0.025)
+    assert {r.file_id for r in w.svc.search(Q)} == {"best", "close", "near_miss"}  # off unless requested
+    assert {r.file_id for r in w.svc.search(Q, relative=True)} == {"best", "close"}
+
+
+def test_relative_margin_zero_turns_it_off(settings: Settings) -> None:
+    w = _media_world(settings, relative_margin_media=0.0)
+    assert len(w.svc.search(Q, relative=True)) == 3
+
+
+def test_relative_margin_is_per_type_and_never_touches_text(settings: Settings) -> None:
+    w = _media_world(settings, relative_margin_media=0.025)
+    w.add("song", "audio", [blend(0.56, "d")])  # weaker than the best image but the best audio
+    w.add("doc", "text", [blend(0.7, "e")], text="hello")
+    w.add("doc2", "text", [blend(0.66, "f")], text="hello again")
+    ids = {r.file_id for r in w.svc.search(Q, relative=True)}
+    assert "song" in ids and {"doc", "doc2"} <= ids and "near_miss" not in ids

@@ -49,7 +49,9 @@ export default function Composer({
       {error && <ErrorBanner message={error} />}
       {file && <AttachmentChip file={file} onRemove={() => setFile(null)} />}
       <div className="composer-row">
-        <button type="button" aria-label="Attach a file" onClick={() => picker.current?.click()}>📎</button>
+        <button type="button" className="icon-button" aria-label="Attach a file" onClick={() => picker.current?.click()}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
         <input
           ref={picker}
           type="file"
@@ -65,12 +67,18 @@ export default function Composer({
           value={text}
           rows={1}
           maxLength={1000}
-          placeholder="Ask about your files, or attach one to find similar content"
+          placeholder="Ask about your files, or attach one"
           aria-label="Message"
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            e.target.style.height = "auto";
+            e.target.style.height = `${Math.min(e.target.scrollHeight, 200)}px`;
+          }}
           onKeyDown={onKey}
         />
-        <button type="submit" disabled={!canSend}>Send</button>
+        <button type="submit" className="send-button" aria-label="Send" disabled={!canSend}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+        </button>
       </div>
     </form>
   );
