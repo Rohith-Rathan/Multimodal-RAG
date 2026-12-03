@@ -110,3 +110,17 @@ test("resizing to a phone width collapses the sidebar until it is expanded", asy
   await page.getByRole("button", { name: "Expand sidebar" }).click();
   await expect(page.getByLabel("Library", { exact: true })).toHaveClass(/open/);
 });
+
+test("a long conversation scrolls inside the chat, never the whole page", async ({ page }) => {
+  for (let i = 0; i < 5; i++) {
+    await ask(page, "Show me cats");
+    await expect(page.locator(".bubble.assistant").nth(i).getByLabel("Sources")).toBeVisible({ timeout: 15_000 });
+  }
+  const { pageOverflow, chatScrolls } = await page.evaluate(() => ({
+    pageOverflow: document.documentElement.scrollHeight > window.innerHeight,
+    chatScrolls: (document.querySelector(".messages") as HTMLElement).scrollHeight > (document.querySelector(".messages") as HTMLElement).clientHeight,
+  }));
+  expect(pageOverflow).toBe(false);
+  expect(chatScrolls).toBe(true);
+  await expect(page.locator(".composer-row")).toBeInViewport();
+});
