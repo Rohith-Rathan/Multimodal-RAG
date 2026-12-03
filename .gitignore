@@ -39,3 +39,5 @@ desktop.ini
 .claude/
 .claude/settings.local.json
 
+# Sample files
+sample-media/

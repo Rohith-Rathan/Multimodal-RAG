@@ -139,7 +139,7 @@ Uploaded files and their index records disappear after seven days, so the public
 - **FR-001**: Users MUST be able to add files via a file picker and via drag-and-drop, individually or several at once.
 - **FR-002**: The system MUST accept only these types: TXT (.txt), PDF (.pdf), images (.png, .jpg, .webp), audio (.mp3, .wav), video (.mp4).
 - **FR-003**: The system MUST enforce these limits: TXT ≤ 1 MB; PDF ≤ 10 MB and ≤ 50 pages; image ≤ 5 MB; audio ≤ 10 MB and ≤ 60 seconds; video ≤ 20 MB and ≤ 30 seconds; at most 20 files per type.
-- **FR-004**: All limits in FR-003 MUST be enforced both in the browser (immediate feedback) and on the server (authoritative). Server validation MUST verify actual file content, not only extension or declared type.
+- **FR-004**: All limits in FR-003, including PDF page count and audio/video duration, MUST be enforced both in the browser (immediate feedback) and on the server (authoritative). Server validation MUST verify actual file content, not only extension or declared type.
 - **FR-005**: Rejected files MUST produce a message stating which file failed and which rule was broken (type, size, duration, pages, or count) and the allowed value. Rejection of one file MUST NOT block valid files in the same batch.
 - **FR-006**: The system MUST show per-file status (validating, uploading, processing, ready, failed) during and after upload.
 
@@ -200,6 +200,8 @@ Uploaded files and their index records disappear after seven days, so the public
 
 These MUST be confirmed against current official provider documentation before planning is finalized; they are not assumed.
 
+**Status (2026-12-03)**: answered from documentation in [research.md](research.md): TV-01, TV-02, TV-03 (documented shared space; real pairing quality still measured in tasks T053/T054), TV-05, TV-08 (library choices), TV-09 (media embedded whole; 30 s/60 s caps). Still needing live confirmation: TV-04 (threshold calibration), TV-06 (bucket access, URL format) and TV-07 (index and TTL on the real cluster).
+
 - **TV-01**: Exact input limits of the embedding model per modality (max audio and video length, supported audio/video formats and codecs, max image size/dimensions, max video frames, max tokens per text input), and how these compare with the product limits in FR-003. Where provider limits are stricter, the stricter limit applies and the spec must be amended.
 - **TV-02**: Whether the embedding model accepts audio and video directly as inputs with the currently available API, and whether MP3, WAV and MP4 are accepted as-is or need conversion.
 - **TV-03**: Which cross-modal pairings (text→image/audio/video, image→image/audio/video, etc.) produce meaningful rankings in one shared space, and whether query vs document task types or instructions are required.
@@ -246,5 +248,6 @@ These MUST be confirmed against current official provider documentation before p
 - Scanned PDFs without extractable text are rejected with a message (no OCR).
 - Default top-K and similarity threshold are set empirically per TV-04 and are configurable.
 - Answers are generated only from text chunks; media results never feed the answer service.
+- The words "type" and "modality" are used interchangeably; "modality" is the canonical term in the plan and data model.
 - Embedding model, vector database, object storage, frontend and backend technologies are fixed by the project constitution and are not re-decided here.
 - Out of scope: authentication, user-specific libraries, editing or deleting files from the UI, OCR, speech transcription, conversation memory across sessions, and any paid infrastructure beyond the mandated services.

@@ -1,0 +1,51 @@
+{
+  "text": {
+    "max_files": 20,
+    "max_size_bytes": 1048576,
+    "max_duration_seconds": null,
+    "max_pages": null,
+    "extensions": [
+      ".txt"
+    ]
+  },
+  "pdf": {
+    "max_files": 20,
+    "max_size_bytes": 10485760,
+    "max_duration_seconds": null,
+    "max_pages": 50,
+    "extensions": [
+      ".pdf"
+    ]
+  },
+  "image": {
+    "max_files": 20,
+    "max_size_bytes": 5242880,
+    "max_duration_seconds": null,
+    "max_pages": null,
+    "extensions": [
+      ".png",
+      ".jpg",
+      ".jpeg",
+      ".webp"
+    ]
+  },
+  "audio": {
+    "max_files": 20,
+    "max_size_bytes": 10485760,
+    "max_duration_seconds": 60,
+    "max_pages": null,
+    "extensions": [
+      ".mp3",
+      ".wav"
+    ]
+  },
+  "video": {
+    "max_files": 20,
+    "max_size_bytes": 20971520,
+    "max_duration_seconds": 30,
+    "max_pages": null,
+    "extensions": [
+      ".mp4"
+    ]
+  }
+}

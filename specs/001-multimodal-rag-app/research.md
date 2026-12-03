@@ -116,3 +116,60 @@ Evidence labels: **[Doc]** read in official documentation this session; **[Confl
 - **S3 lifecycle [Doc]**: Expiration with `Days` rounds to the next midnight UTC after creation + days; filter by `Prefix`; applies to existing objects too; configured by whoever controls the bucket, with no permissions needed by the application's credentials.
 - **S3 public read [Doc]**: granted by a bucket policy (`s3:GetObject` on the prefix) with Block Public Access relaxed; new buckets default to ACLs disabled (Bucket owner enforced).
 - Decisions D-01 to D-13 with alternatives are in [plan.md](plan.md#technical-decisions-and-trade-offs).
+
+## Threshold calibration (live, 2026-12-03)
+
+`backend/scripts/calibrate_thresholds.py`, score = (1 + cosine) / 2 computed locally from Gemini vectors.
+
+- Text query to related text: 0.850 – 0.881 (n=6). Text query to unrelated text: 0.740 – 0.783 (n=12).
+- Suggested text threshold 0.817, so the default `SIMILARITY_THRESHOLD_TEXT` is now 0.82 (was a guess of 0.60, which would have admitted every unrelated result).
+- Scores cluster in a narrow high band, so thresholds must be calibrated per modality, not assumed.
+- NOT yet measured: text-to-image/audio/video scores (no real media was available). Image/audio/video defaults (0.55) are uncalibrated placeholders; run the script with `--media-dir` containing `cat*` and `other*` files.
+
+### Media calibration (live, 2026-12-03, `sample-media/`)
+
+- Text query ("Show me cats", "pictures of kittens") to cat images: 0.778 – 0.811 (n=4). To unrelated images (mug, dog): 0.750 – 0.779 (n=4).
+- The groups touch (0.778 vs 0.779), so no threshold separates them perfectly. `SIMILARITY_THRESHOLD_IMAGE` set to 0.78: keeps both cat images for "Show me cats" (0.793, 0.811), drops all four unrelated scores, but would drop cat01 for "pictures of kittens" (0.778). Small sample; recheck with more real images.
+- Text query to the cat slideshow video: 0.826 – 0.832. No unrelated video exists, so `SIMILARITY_THRESHOLD_VIDEO` (0.55) is still an uncalibrated placeholder.
+- Audio: only a synthetic tone exists (not semantic), so `SIMILARITY_THRESHOLD_AUDIO` (0.55) is uncalibrated.
+- Text-to-image and text-to-video pairing does work: cat media scored above unrelated media, but with a narrow margin.
+
+### Media calibration, second run (live, 2026-12-03, expanded `sample-media/`)
+
+Ogg/WebM sources were converted to WAV/MP4 in a scratch folder first (the app accepts only mp3/wav/mp4). Queries: "Show me cats", "pictures of kittens". Score = (1 + cosine) / 2.
+
+| Modality | Related scores | Unrelated scores | Threshold set |
+|---|---|---|---|
+| text | 0.850 – 0.881 (n=6) | 0.740 – 0.783 (n=12) | 0.82 |
+| image | 0.739 – 0.811 (n=14, real photos + 2 generated) | 0.726 – 0.779 (n=12, bird, rabbit, mug, dog) | 0.76 |
+| audio | 0.763 – 0.792 (n=4, meow + purr) | 0.744 – 0.754 (n=4, rain) | 0.76 |
+| video | 0.826 – 0.832 (n=2, slideshow) | 0.752 – 0.755 (n=2, road) | 0.79 |
+
+- Text separates cleanly. Image does NOT: real cat photos and unrelated images overlap, so no absolute threshold is perfect. At 0.76, every cat photo scored for "Show me cats" passes (0.761 – 0.811) and the bird, rabbit and mug images are rejected, but the dog image (0.779) still passes. The earlier 0.78 would have rejected 5 of 7 real cat photos.
+- "pictures of kittens" scores real cat photos lower (0.739 – 0.801), so some will fall below 0.76. Ranking by score is more reliable than the cut-off for images.
+- Audio and video are separable but sample sizes are tiny (video n=2, audio n=4); one cat video is a slideshow and one audio is a duplicate rain file. Treat these as provisional.
+- Text-to-image, text-to-audio and text-to-video pairing works (cat media scores above unrelated media).
+
+### Audio recalibration with real mp3 files (live, 2026-12-03)
+
+Cat audio: meow (8 s) and purr (41 s). Unrelated: rain and thunder (59 s). Same two queries.
+- Related audio 0.763 – 0.787 (n=4), unrelated 0.749 – 0.760 (n=2). The rain clip scored exactly 0.760 for "Show me cats", so the earlier 0.76 was on the edge.
+- `SIMILARITY_THRESHOLD_AUDIO` set to 0.765: drops the rain clip, keeps the meow (0.787, 0.778) and the purr for "Show me cats" (0.774), but the purr scores 0.763 for "pictures of kittens" and is dropped. Still a small sample (one unrelated audio file).
+- Audio up to 59 s embedded without error, so the 60 s limit is accepted by Gemini for these files. Whether long audio is silently truncated is not yet checked (T048).
+
+### File-based search (live, 2026-12-03, T062)
+
+Query: `Cat_Picture.jpg` (real cat photo, not indexed). Indexed: 4 cat images, 3 non-cat images (mug, bird, rabbit), the cat slideshow video, a cat meow and a rain mp3. Ranked results that cleared their thresholds:
+
+| Score | Type | File |
+|---|---|---|
+| 0.807 | image | cat01.jpg |
+| 0.804 | video | cat01_visual_test.mp4 |
+| 0.795 | image | Kitten_-_Tabby_1.jpg |
+| 0.794 | image | cat02.jpg |
+| 0.767 | image | Cat_Photo.jpg |
+
+- A similar cat image ranks first (acceptance 6 met). Bird, rabbit and mug images and both audio clips scored below their thresholds and were not returned.
+- Cross-modal image-to-video works (the cat slideshow ranked second, above two cat images). Image-to-audio did not clear the 0.765 threshold for the meow.
+- Cat_Photo.jpg only just cleared the image threshold (0.767 vs 0.76), a reminder the threshold sits close to real cat scores.
+- Nothing was added to the library by the query (count unchanged).

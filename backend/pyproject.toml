@@ -1,0 +1,64 @@
+[project]
+name = "multimodal-rag-backend"
+version = "0.1.0"
+description = "FastAPI backend for the Multimodal RAG App"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic>=2",
+  "pydantic-settings",
+  "python-multipart",
+  "pymongo",
+  "boto3",
+  "google-genai",
+  "anthropic",
+  "pypdf",
+  "mutagen",
+  "av",
+  "Pillow",
+  "filetype",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "httpx",
+  "moto[s3]",
+  "ruff",
+  "mypy",
+  "types-boto3",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: tests that call real external services (opt-in, need credentials)",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+plugins = ["pydantic.mypy"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.UploadFile", "fastapi.Form"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501", "B007", "E702"]

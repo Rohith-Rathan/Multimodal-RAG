@@ -2,6 +2,7 @@ openapi: 3.1.0
 info:
   title: Multimodal RAG API
   version: 1.0.0
+  description: Any POST endpoint may also return 429 with error code RATE_LIMITED and a Retry-After header.
 servers:
   - url: http://localhost:8000
 paths:
@@ -229,4 +230,8 @@ components:
           type: array
           description: Image, audio and video results, independent of the answer text
           items: { $ref: '#/components/schemas/SearchResult' }
+        unverified_citations:
+          type: array
+          description: Filenames cited in the answer that are not among answer_sources (the UI warns about them)
+          items: { type: string }
         notice: { type: [string, 'null'] }
