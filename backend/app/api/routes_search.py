@@ -14,6 +14,7 @@ from app.schemas.search import (
     SearchResult,
 )
 from app.services.query_file import QueryFileService, same_modality_group
+from app.services.query_intent import requested_modalities
 from app.services.vector_search import SearchHit, VectorSearchService
 
 router = APIRouter(tags=["search"])
@@ -46,7 +47,11 @@ def search(body: SearchRequest, container: Container = Depends(get_container)) -
     if body.modality is not None and body.modality not in LIMITS:
         raise InvalidRequestError("Unknown modality filter.")
     vector = container.embedding.embed_text_query(query)
-    hits = search_service(container).search(vector, top_k, body.modality, relative=True)
+    # An explicit modality filter wins; otherwise a file type named in the query limits the search.
+    asked_for = None if body.modality else requested_modalities(query)
+    hits = search_service(container).search(
+        vector, top_k, body.modality, modalities=asked_for, relative=True
+    )
     return SearchResponse(
         results=[SearchResult.from_hit(h) for h in hits], notice=None if hits else NO_RESULTS_NOTICE
     )

@@ -8,6 +8,7 @@ from app.container import Container
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.schemas.search import CROSS_MODAL_OFF_NOTICE
 from app.services.chat import ChatService
+from app.services.query_intent import requested_modalities, wants_text
 
 router = APIRouter(tags=["chat"])
 
@@ -16,8 +17,9 @@ router = APIRouter(tags=["chat"])
 def chat(body: ChatRequest, container: Container = Depends(get_container)) -> ChatResponse:
     question = validate_query(body.message)
     vector = container.embedding.embed_text_query(question)
-    hits = search_service(container).search(vector, relative=True)
-    return ChatService(container.answer).respond(question, hits)
+    asked_for = requested_modalities(question)  # "cat images" -> only images
+    hits = search_service(container).search(vector, modalities=asked_for, relative=True)
+    return ChatService(container.answer).respond(question, hits, wants_text(asked_for))
 
 
 @router.post("/chat/file", response_model=ChatResponse, dependencies=[Depends(rate_limit)])

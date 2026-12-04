@@ -128,6 +128,10 @@ The Playwright run starts its own servers on ports 5180 and 8010 and needs no ac
 
 Gemini scores sit in a narrow band (unrelated content scores about 0.74 to 0.78, related content 0.80 to 0.88), so thresholds must be calibrated, not guessed. `backend/scripts/calibrate_thresholds.py --media-dir <folder>` embeds labelled files (names containing `cat`, `kitten`, `purr` or `meow` count as related, everything else as unrelated) and prints score distributions and a suggested threshold per type. Results and caveats are in [`research.md`](specs/001-multimodal-rag-app/research.md). Image scores for cats and dogs overlap, so a fixed threshold cannot separate them. For text queries `RELATIVE_MARGIN_MEDIA` also drops media that scores well below the best match of its type: on the sample library "Show me cats" now returns `cat02.jpg` and `cat01.jpg` but not the dog photo or `Cat_picture02.jpg`. File queries are not affected, because the best match there can be the very same picture.
 
+### Asking for one file type
+
+If a question names a file type, only that type is searched: "cat images" (also photos, pictures), "cat audio" (sounds, songs), "cat videos" (clips), "cat pdf", "cat txt files", "cat documents" (text and PDF). Several types can be combined ("cat images and videos"). A question that names no type, such as "show me cats", searches every type. The rule is plain keyword matching in `backend/app/services/query_intent.py` (no model call). For `/api/search`, an explicit `modality` in the request overrides it.
+
 ## Deployment
 
 [`render.yaml`](render.yaml) describes both services for Render (Blueprint). Order:

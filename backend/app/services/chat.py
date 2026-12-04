@@ -50,8 +50,14 @@ class ChatService:
     def __init__(self, answer: AnswerService) -> None:
         self._answer = answer
 
-    def respond(self, question: str | None, hits: list[SearchHit]) -> ChatResponse:
-        """Build the response from retrieved hits. `question` is None for attachment-only search."""
+    def respond(
+        self, question: str | None, hits: list[SearchHit], wants_text: bool = True
+    ) -> ChatResponse:
+        """Build the response from retrieved hits. `question` is None for attachment-only search.
+
+        `wants_text` is False when the question asked only for images, audio or video; then there is no
+        text to answer from and no "no text found" notice either.
+        """
         text_hits, media_hits = split_results(hits)
         response = ChatResponse(
             text_results=[SearchResult.from_hit(h) for h in text_hits],
@@ -64,7 +70,8 @@ class ChatService:
         if question is None:
             return response  # attachment-only search: results, no generated answer
         if not sources:
-            response.notice = NO_TEXT_NOTICE
+            if wants_text:
+                response.notice = NO_TEXT_NOTICE
             return response
         response.answer_sources = [
             AnswerSource(file_id=s.file_id, filename=s.filename, chunk_index=s.chunk_index) for s in sources
